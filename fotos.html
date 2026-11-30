@@ -35,6 +35,9 @@ h1{font-family:'Cal Sans SB',Montserrat,sans-serif;font-weight:600;font-size:34p
 
 <div id="pesq" class="card hide"><p class="sub" style="margin-bottom:18px">Antes de liberar as fotos, conta pra gente como foi a sua noite. São 2 minutinhos e ajudam muito na próxima edição.</p><a class="btn" id="pesqBtn">Responder e ver minhas fotos</a></div>
 
+<form id="ident" class="card hide"><p class="sub" style="margin-bottom:16px">Para liberar as fotos, digite o e-mail ou o WhatsApp que você usou na inscrição.</p>
+<input id="qv" required placeholder="E-mail ou WhatsApp" style="width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:rgba(23,5,4,.6);color:var(--creme);font:inherit;font-size:16px;margin-bottom:14px">
+<button class="btn">Continuar</button><p class="st err" id="qerr"></p></form>
 <div id="gal" class="hide">
   <div class="card">
     <p class="sub" style="margin-bottom:16px">Envie uma selfie e a gente encontra as fotos em que você aparece. A selfie é analisada só no seu celular: não é enviada nem guardada.</p>
@@ -94,7 +97,17 @@ $('selfie').onchange = async (e) => {
 };
 
 (async () => {
-  if (!T && !K) return msg('Abra esta página pelo link do seu e-mail.');
+  if (!T && !K) {
+    let salvo = ''; try { salvo = localStorage.getItem('chama-t') || ''; } catch (e) {}
+    if (salvo) { location.replace('fotos.html?t=' + encodeURIComponent(salvo)); return; }
+    $('msg').classList.add('hide'); $('ident').classList.remove('hide');
+    $('ident').onsubmit = async (e) => { e.preventDefault(); $('qerr').textContent = '';
+      const r = await fetch(FN + '?q=' + encodeURIComponent($('qv').value)); const d = await r.json().catch(() => ({}));
+      if (!d.t) { $('qerr').textContent = 'Não encontramos sua inscrição. Confira ou fale com a gente no grupo.'; return; }
+      try { localStorage.setItem('chama-t', d.t); } catch (e) {}
+      location.href = 'fotos.html?t=' + encodeURIComponent(d.t); };
+    return;
+  }
   const r = await fetch(FN + '?' + (K ? 'k=' + encodeURIComponent(K) : 't=' + encodeURIComponent(T)));
   const d = await r.json().catch(() => ({}));
   if (!r.ok) return msg('Link inválido. Abra pelo botão do seu e-mail.');
