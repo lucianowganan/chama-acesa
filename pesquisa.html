@@ -83,7 +83,8 @@ f.addEventListener('submit', async (e) => {
   const btn = f.querySelector('.env'); btn.disabled = true; btn.textContent = 'Enviando...';
   const { error } = await sb.rpc('chama_pesquisa_salvar', { p_ticket: T, p_resp: R });
   if (error) { btn.disabled = false; btn.textContent = 'Enviar minhas respostas'; return err('Não conseguimos enviar. Abra o link do seu e-mail e tente de novo.'); }
-  document.getElementById('w').innerHTML = `<div class="ok"><div class="tag">Chama Acesa</div><h1>Obrigada, <em>de coração!</em></h1><p class="sub">Suas respostas já chegaram pra gente. Até a próxima edição! 🧡</p></div>`;
+  if (new URLSearchParams(location.search).get('fotos')) { location.href = 'fotos.html?t=' + encodeURIComponent(T); return; }
+  document.getElementById('w').innerHTML = `<div class="ok"><div class="tag">Chama Acesa</div><h1>Obrigada, <em>de coração!</em></h1><p class="sub">Suas respostas já chegaram pra gente. Até a próxima edição! 🧡</p><a class="env" style="display:inline-block;width:auto;padding:16px 28px;text-decoration:none;margin-top:24px" href="fotos.html?t=${encodeURIComponent(T)}">Ver as fotos da noite</a></div>`;
   scrollTo(0, 0);
 });
 (async () => {
