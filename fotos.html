@@ -1,0 +1,108 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Fotos · Chama Acesa</title>
+<link rel="icon" href="assets/images/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Cal Sans SB';src:url('assets/fonts/CalSans-SemiBold.woff2') format('woff2');font-weight:600}
+:root{--v1:#170504;--brasa:#d3480f;--brasa2:#f2711c;--dour:#d9ab5f;--dc:#f4dfae;--creme:#fbf3ea;--suave:#e4c9b7;--line:rgba(244,223,174,.2)}
+*{box-sizing:border-box;margin:0}
+body{font-family:Montserrat,sans-serif;color:var(--creme);background:radial-gradient(ellipse at 50% 0%,#5a1a0c,var(--v1) 60%) fixed;min-height:100vh;padding:28px 16px 60px}
+.w{max-width:1100px;margin:0 auto}
+.top{text-align:center;margin-bottom:24px}.top img{width:180px}
+.tag{font-size:12px;letter-spacing:.3em;color:var(--dour);text-transform:uppercase;margin-top:16px}
+h1{font-family:'Cal Sans SB',Montserrat,sans-serif;font-weight:600;font-size:34px;line-height:1.1;margin:10px 0}
+.sub{color:var(--suave);line-height:1.55;max-width:560px;margin:0 auto}
+.card{background:rgba(23,5,4,.55);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center;max-width:560px;margin:20px auto}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:15px 26px;border:0;border-radius:99px;font:700 16px Montserrat;color:var(--creme);background:linear-gradient(135deg,var(--brasa),var(--brasa2));box-shadow:0 14px 36px rgba(211,72,15,.4);cursor:pointer;text-decoration:none}
+.btn2{display:inline-block;padding:11px 20px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--dc);font:600 14px Montserrat;cursor:pointer;margin:6px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:8px 0 18px}
+.st{color:var(--suave);font-size:14px;margin-top:10px;min-height:1.2em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.grid a{display:block;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#2a0c09}
+.grid img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.grid a:hover img{transform:scale(1.04)}
+.lb{position:fixed;inset:0;background:rgba(10,2,2,.94);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:9}
+.lb.on{display:flex}.lb img{max-width:100%;max-height:78vh;border-radius:10px}
+.lb .x{position:absolute;top:14px;right:18px;font-size:30px;color:var(--creme);background:none;border:0;cursor:pointer}
+.lb .nav{display:flex;gap:10px;margin-top:14px}
+.err{color:#ff9b7a}
+.hide{display:none!important}
+</style></head><body><div class="w">
+<div class="top"><img src="assets/images/logo-chama-acesa.svg" alt="Chama Acesa" onerror="this.style.display='none'"><div class="tag">2ª edição · suas fotos</div>
+<h1 id="ola">As fotos da noite</h1></div>
+
+<div id="msg" class="card"><p class="sub">Carregando…</p></div>
+
+<div id="pesq" class="card hide"><p class="sub" style="margin-bottom:18px">Antes de liberar as fotos, conta pra gente como foi a sua noite. São 2 minutinhos e ajudam muito na próxima edição.</p><a class="btn" id="pesqBtn">Responder e ver minhas fotos</a></div>
+
+<div id="gal" class="hide">
+  <div class="card">
+    <p class="sub" style="margin-bottom:16px">Envie uma selfie e a gente encontra as fotos em que você aparece. A selfie é analisada só no seu celular: não é enviada nem guardada.</p>
+    <label class="btn"><input type="file" id="selfie" accept="image/*" capture="user" hidden>Encontrar minhas fotos</label>
+    <p class="st" id="st"></p>
+  </div>
+  <div class="bar"><span id="cont" class="sub"></span><button class="btn2 hide" id="todas">Ver todas as fotos</button></div>
+  <div class="grid" id="grid"></div>
+</div>
+</div>
+<div class="lb" id="lb"><button class="x" onclick="fecha()">×</button><img id="lbImg"><div class="nav"><button class="btn2" onclick="vai(-1)">‹</button><a class="btn" id="dl">Baixar foto</a><button class="btn2" onclick="vai(1)">›</button></div></div>
+
+<script>
+const FN = 'https://gbbjpltqmbhlfluqhrmg.supabase.co/functions/v1/chama-fotos';
+const q = new URLSearchParams(location.search), T = q.get('t') || '', K = q.get('k') || '';
+const $ = (i) => document.getElementById(i);
+let FOTOS = [], VIS = [], FACES = null, cur = 0;
+const msg = (h) => { $('msg').classList.remove('hide'); $('msg').innerHTML = `<p class="sub">${h}</p>`; };
+
+function render(lista) {
+  VIS = lista;
+  $('grid').innerHTML = lista.map((f, i) => `<a href="#" data-i="${i}"><img loading="lazy" src="${f.t}" alt=""></a>`).join('');
+  $('cont').textContent = lista.length === FOTOS.length ? `${FOTOS.length} fotos` : `Você aparece em ${lista.length} ${lista.length === 1 ? 'foto' : 'fotos'}`;
+  $('todas').classList.toggle('hide', lista.length === FOTOS.length);
+}
+$('grid').onclick = (e) => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); abre(+a.dataset.i); };
+function abre(i) { cur = (i + VIS.length) % VIS.length; const f = VIS[cur]; $('lbImg').src = f.g; $('dl').href = f.g + '&download=chama-acesa-' + String(f.id).padStart(2, '0') + '.jpg'; $('lb').classList.add('on'); }
+const vai = (d) => abre(cur + d), fecha = () => $('lb').classList.remove('on');
+document.addEventListener('keydown', (e) => { if (!$('lb').classList.contains('on')) return; if (e.key === 'Escape') fecha(); if (e.key === 'ArrowRight') vai(1); if (e.key === 'ArrowLeft') vai(-1); });
+$('todas').onclick = () => { render(FOTOS); $('st').textContent = ''; };
+
+let faceapiPronto = null;
+function carregaFaceapi() {
+  if (faceapiPronto) return faceapiPronto;
+  faceapiPronto = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); })
+    .then(async () => { const M = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+      await faceapi.nets.ssdMobilenetv1.loadFromUri(M); await faceapi.nets.faceLandmark68Net.loadFromUri(M); await faceapi.nets.faceRecognitionNet.loadFromUri(M); });
+  return faceapiPronto;
+}
+$('selfie').onchange = async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const st = $('st'); st.className = 'st'; st.textContent = 'Procurando você nas fotos…';
+  try {
+    await carregaFaceapi();
+    if (!FACES) FACES = await (await fetch(FOTOS.faces)).json();
+    const img = await faceapi.bufferToImage(file);
+    const dets = await faceapi.detectAllFaces(img).withFaceLandmarks().withFaceDescriptors();
+    if (!dets.length) { st.className = 'st err'; st.textContent = 'Não encontramos um rosto na selfie. Tente outra, de frente e com boa luz.'; return; }
+    const eu = dets.sort((a, b) => b.detection.box.area - a.detection.box.area)[0].descriptor;
+    const best = {};
+    FACES.forEach(([id, d]) => { const dist = faceapi.euclideanDistance(eu, d); if (best[id] === undefined || dist < best[id]) best[id] = dist; });
+    const achou = FOTOS.filter((f) => best[f.id] !== undefined && best[f.id] < 0.52).sort((a, b) => best[a.id] - best[b.id]);
+    if (!achou.length) { st.className = 'st err'; st.textContent = 'Não achamos você automaticamente. Confira o álbum completo abaixo.'; render(FOTOS); return; }
+    st.textContent = ''; render(achou); scrollTo({ top: $('grid').offsetTop - 80, behavior: 'smooth' });
+  } catch (err) { console.error(err); st.className = 'st err'; st.textContent = 'Não foi possível analisar a selfie neste aparelho. Veja o álbum completo abaixo.'; }
+  e.target.value = '';
+};
+
+(async () => {
+  if (!T && !K) return msg('Abra esta página pelo link do seu e-mail.');
+  const r = await fetch(FN + '?' + (K ? 'k=' + encodeURIComponent(K) : 't=' + encodeURIComponent(T)));
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return msg('Link inválido. Abra pelo botão do seu e-mail.');
+  const pn = (d.nome || '').trim().split(/\s+/)[0];
+  if (pn && !K) $('ola').textContent = `${pn}, as fotos da sua noite`;
+  $('msg').classList.add('hide');
+  if (!d.pesquisa) { $('pesqBtn').href = 'pesquisa.html?t=' + encodeURIComponent(T) + '&fotos=1'; $('pesq').classList.remove('hide'); return; }
+  FOTOS = d.fotos; FOTOS.faces = d.faces;
+  $('gal').classList.remove('hide'); render(FOTOS);
+})();
+</script></body></html>
