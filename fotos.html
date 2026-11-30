@@ -86,7 +86,7 @@ $('selfie').onchange = async (e) => {
     const eu = dets.sort((a, b) => b.detection.box.area - a.detection.box.area)[0].descriptor;
     const best = {};
     FACES.forEach(([id, d]) => { const dist = faceapi.euclideanDistance(eu, d); if (best[id] === undefined || dist < best[id]) best[id] = dist; });
-    const achou = FOTOS.filter((f) => best[f.id] !== undefined && best[f.id] < 0.52).sort((a, b) => best[a.id] - best[b.id]);
+    const achou = FOTOS.filter((f) => best[f.id] !== undefined && best[f.id] < 0.45).sort((a, b) => best[a.id] - best[b.id]);
     if (!achou.length) { st.className = 'st err'; st.textContent = 'Não achamos você automaticamente. Confira o álbum completo abaixo.'; render(FOTOS); return; }
     st.textContent = ''; render(achou); scrollTo({ top: $('grid').offsetTop - 80, behavior: 'smooth' });
   } catch (err) { console.error(err); st.className = 'st err'; st.textContent = 'Não foi possível analisar a selfie neste aparelho. Veja o álbum completo abaixo.'; }
